@@ -1,0 +1,150 @@
+---
+layout: default
+---
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Base de Datos de Documentos Históricos - AGN Perú</title>
+
+  <!-- 1. CSS de Bootstrap (Para los inputs de la isla) -->
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.2.1/css/bootstrap.min.css">
+  
+  <!-- 2. CSS de DataTables con Bootstrap 4 -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.10.19/css/dataTables.bootstrap4.min.css">
+  
+  <!-- 3. Tu CSS Local (Tipografía, isla y anchos) -->
+  <link rel="stylesheet" href="css/custom.css">
+</head>
+
+<body>
+  <div class="container-fluid">
+    <main class="row">
+      <div class="col">
+        
+        <!-- Título y Textos Originales -->
+        <h2 class="mt-4 mb-3">Base de Datos de Documentos Históricos - AGN Perú</h2>
+        <p class="lead">Explorador interactivo de expedientes judiciales, administrativos, militares y eclesiásticos del Perú, Siglos XVI-XX</p>
+        <p><em>(Información actualizada al 25/10/2026).</em></p>
+        <p class="text-justify">
+          <small>Los datos y documentos pertenecen al Archivo General de la Nación del Perú (AGN). Este visor es demostrativo y sin fines de lucro. La difusión de esta información se ampara en la normativa peruana sobre Derechos de Autor (D. Leg. 822), que no protege las recopilaciones de datos fácticos ni los textos oficiales, así como en el principio de publicidad de la Ley 27806. Los enlaces redirigen a los servidores oficiales del AGN; no alojamos los archivos PDF. Para informarse sobre los detalles técnicos de la base de datos leer el <a href="xxxxxxxxxxxxxxxxxxx">artículo principal</a>.</small>
+        </p>
+
+        <!-- Contenedor de la tabla -->
+        <div id="table-container" class="mt-4">
+            <div class="text-center p-5 font-weight-bold" id="loading-msg">
+                Cargando datos, por favor espere...
+            </div>
+        </div>
+
+        <!-- Botón de descarga -->
+          <a href="data/A_r.csv" >Descargar versión lite (CSV)</a><br> 
+          <a href="data/A_r.csv" > Descargar versión completa (CSV)</a>
+      </div>
+    </main>
+  </div>
+  
+  <!-- Librerías JS -->
+  <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.2.1/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.0/papaparse.min.js"></script>
+  <script src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.10.19/js/dataTables.bootstrap4.min.js"></script>
+
+  <!-- Para evitar fallos de rutas -->
+  <script>
+      function format_link(url) {
+          if (url && url.trim() !== "") {
+              return `<a href="${url}" target="_blank" rel="noopener">Documento</a>`;
+          }
+          return ""; 
+      }
+
+      document.addEventListener("DOMContentLoaded", function() {
+          const contenedor = document.getElementById("table-container");
+          const rutaCSV = "data/A_r.csv"; 
+
+          setTimeout(function() {
+              Papa.parse(rutaCSV, {
+                  download: true,
+                  worker: false,     
+                  header: true,          
+                  delimiter: ";",        
+                  skipEmptyLines: true,
+                  complete: function(results) {
+                      const encabezados = results.meta.fields; 
+                      const datos = results.data;               
+
+                      if (!datos || datos.length === 0) {
+                          contenedor.innerHTML = "<div class='alert alert-warning text-center'>El archivo CSV está vacío.</div>";
+                          return;
+                      }
+
+                      if ($.fn.DataTable.isDataTable('#miTabla')) {
+                          $('#miTabla').DataTable().destroy();
+                      }
+
+                      contenedor.innerHTML = '<table id="miTabla" class="table table-hover display" style="width:100%"><thead></thead><tbody></tbody></table>';
+
+                      // Configuración basada en nombres
+                      const columnasConfig = encabezados.map(function(titulo) {
+                          let config = { 
+                              data: titulo, 
+                              title: titulo.toUpperCase() 
+                          };
+                          
+                          const nombreColumna = titulo.toLowerCase();
+
+                          // 1. Si la columna se llama url, enlace o link, se pone el botón
+                          if (nombreColumna === 'url' || nombreColumna === 'enlace' || nombreColumna === 'link') {
+                              config.render = function(data) { return format_link(data); };
+                          }
+                          
+                          // 2. Si la columna es descripción, se hace más ancha
+                          if (nombreColumna === 'descripcion' || nombreColumna === 'descripción') {
+                              config.className = 'col-descripcion';
+                          }
+                          
+                          // 2. Si la columna es año (anio), se hace más ancha
+                          if (nombreColumna === 'anio') {
+                              config.className = 'col-annio';
+                          }
+
+                          return config;
+                      });
+
+                      $('#miTabla').DataTable({
+                          data: datos,
+                          columns: columnasConfig,
+                          deferRender: true,     
+                          searchDelay: 400,      
+                          paging: true,
+                          autoWidth: false, 
+                          pageLength: 10,
+                          lengthMenu: [[10, 50, 100, 1000], [10, 50, 100, 1000]],
+                          language: {
+                              search: "Buscar:",
+                              searchPlaceholder: "Escribe aquí...",
+                              lengthMenu: "Mostrar _MENU_ registros",
+                              info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+                              infoEmpty: "Mostrando 0 registros",
+                              infoFiltered: "(filtrado de _MAX_ registros totales)",
+                              zeroRecords: "No se encontraron resultados",
+                              paginate: {
+                                  first: "Primero", last: "Último", next: "Siguiente", previous: "Anterior"
+                              }
+                          }
+                      });
+                  },
+                  error: function(error) {
+                      contenedor.innerHTML = "<div class='alert alert-danger text-center'>Error al cargar los datos. Verifica la ruta del archivo.</div>";
+                      console.error("Error CSV:", error);
+                  }
+              });
+          }, 100); 
+      });
+  </script>
+</body>
+</html>
