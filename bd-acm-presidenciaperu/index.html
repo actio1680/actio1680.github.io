@@ -73,9 +73,25 @@ layout: default
                   header: true,          
                   delimiter: "\t",        
                   skipEmptyLines: true,
+                  quoteChar: '"',
+                  escapeChar: '"',
+                  transformHeader: function(h) {
+                      return (h || '').replace(/^\uFEFF/, '').trim();
+                  },
                   complete: function(results) {
-                      const encabezados = results.meta.fields; 
-                      const datos = results.data;               
+                      const encabezados = (results.meta.fields || []).map(function(h) {
+                          return (h || '').replace(/^\uFEFF/, '').trim();
+                      });
+
+                      const datos = (results.data || []).map(function(fila) {
+                          const obj = {};
+                          encabezados.forEach(function(col) {
+                              obj[col] = (fila[col] !== undefined && fila[col] !== null)
+                                  ? fila[col]
+                                  : '';
+                          });
+                          return obj;
+                      });
 
                       if (!datos || datos.length === 0) {
                           contenedor.innerHTML = "<div class='alert alert-warning text-center'>El archivo CSV está vacío.</div>";
@@ -92,7 +108,8 @@ layout: default
                       const columnasConfig = encabezados.map(function(titulo) {
                           let config = { 
                               data: titulo, 
-                              title: titulo.toUpperCase() 
+                              title: titulo.toUpperCase(),
+                              defaultContent: ''
                           };
                           
                           const nombreColumna = titulo.toLowerCase();
@@ -143,7 +160,7 @@ layout: default
                       console.error("Error CSV:", error);
                   }
               });
-          }, 100); 
+          }, 100);
       });
   </script>
 </body>
