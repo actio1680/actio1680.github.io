@@ -61,7 +61,7 @@ layout: default
 
       document.addEventListener("DOMContentLoaded", function() {
           const contenedor = document.getElementById("table-container");
-          const rutaCSV = "data/A.tsv"; 
+          const rutaCSV = "data/A_r.tsv"; 
           setTimeout(function() {
               Papa.parse(rutaCSV + "?v=" + Date.now(), {
                   download: true,
