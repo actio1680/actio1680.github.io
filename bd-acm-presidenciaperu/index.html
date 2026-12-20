@@ -65,9 +65,8 @@ layout: default
       document.addEventListener("DOMContentLoaded", function() {
           const contenedor = document.getElementById("table-container");
           const rutaCSV = "data/A.tsv"; 
-
           setTimeout(function() {
-              Papa.parse(rutaCSV, {
+              Papa.parse(rutaCSV + "?v=" + Date.now(), {
                   download: true,
                   worker: false,     
                   header: true,          
@@ -86,9 +85,7 @@ layout: default
                       const datos = (results.data || []).map(function(fila) {
                           const obj = {};
                           encabezados.forEach(function(col) {
-                              obj[col] = (fila[col] !== undefined && fila[col] !== null)
-                                  ? fila[col]
-                                  : '';
+                              obj[col] = (fila[col] !== undefined && fila[col] !== null) ? fila[col] : '';
                           });
                           return obj;
                       });
@@ -107,7 +104,7 @@ layout: default
                       // Configuración basada en nombres
                       const columnasConfig = encabezados.map(function(titulo) {
                           let config = { 
-                              data: titulo, 
+                              data: function(row) { return row[titulo]; }, 
                               title: titulo.toUpperCase(),
                               defaultContent: ''
                           };
